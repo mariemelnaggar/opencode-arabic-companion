@@ -16,7 +16,7 @@ describe("settings", () => {
 
   it("rejects unknown themes and keeps booleans", () => {
     const settings = normalizeSettings({ theme: "neon", showTools: false, autoScroll: false })
-    expect(settings.theme).toBe("dark")
+    expect(settings.theme).toBe("light")
     expect(settings.showTools).toBe(false)
     expect(settings.autoScroll).toBe(false)
   })

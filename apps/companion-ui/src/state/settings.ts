@@ -13,7 +13,7 @@ export interface DisplaySettings {
 }
 
 export const DEFAULT_SETTINGS: DisplaySettings = {
-  theme: "dark",
+  theme: "light",
   fontSize: 16,
   showReasoning: true,
   showTools: true,

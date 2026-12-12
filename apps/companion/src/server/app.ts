@@ -122,7 +122,7 @@ export async function buildApp(options: CompanionAppOptions): Promise<FastifyIns
     const status = bridge.getStatus()
     const target = bridge.getTarget()
     return {
-      companion: { version: options.companionVersion, startedAt: options.startedAt, pid: process.pid },
+      companion: { version: options.companionVersion, startedAt: options.startedAt, pid: process.pid, directory: process.cwd() },
       opencode: {
         state: status.state,
         connected: status.state === "connected",

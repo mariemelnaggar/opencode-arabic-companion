@@ -9,7 +9,7 @@ export interface BridgeStatus {
 }
 
 export interface CompanionStatus {
-  companion: { version: string; startedAt: number; pid: number }
+  companion: { version: string; startedAt: number; pid: number; directory?: string }
   opencode: {
     state: ConnectionState
     connected: boolean

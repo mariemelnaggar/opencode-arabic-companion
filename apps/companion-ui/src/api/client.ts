@@ -11,12 +11,31 @@ export class ApiError extends Error {
   }
 }
 
+const REQUEST_TIMEOUT_MS = 15_000
+
+function timeoutSignal(ms: number): AbortSignal | undefined {
+  if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
+    return AbortSignal.timeout(ms)
+  }
+  return undefined
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
-    credentials: "same-origin",
-    ...init,
-    headers: { accept: "application/json", ...(init?.headers ?? {}) },
-  })
+  let response: Response
+  try {
+    response = await fetch(path, {
+      credentials: "same-origin",
+      ...init,
+      signal: init?.signal ?? timeoutSignal(REQUEST_TIMEOUT_MS),
+      headers: { accept: "application/json", ...(init?.headers ?? {}) },
+    })
+  } catch (error) {
+    const name = (error as Error).name
+    if (name === "TimeoutError" || name === "AbortError") {
+      throw new ApiError("انتهت مهلة الاتصال بالخادم المحلي. تأكد أن الرفيق ما زال يعمل.", 0, "timeout")
+    }
+    throw new ApiError("تعذر الاتصال بالخادم المحلي. شغّل `pnpm companion` أولًا.", 0, "network")
+  }
   let body: unknown = null
   try {
     body = await response.json()

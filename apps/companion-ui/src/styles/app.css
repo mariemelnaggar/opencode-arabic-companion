@@ -638,3 +638,8 @@ p {
     display: none;
   }
 }
+
+.reading-diagnostics {
+  font-size: 0.68rem;
+  opacity: 0.8;
+}

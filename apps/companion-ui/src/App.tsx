@@ -223,6 +223,20 @@ export function App() {
     return () => clearTimeout(timer)
   }, [messages.refetchTick, selectedID])
 
+  // Polling fallback: if the live stream is not open, keep the reader in sync
+  // anyway (messages every 4s, session list every 10s). No page reload.
+  useEffect(() => {
+    if (!selectedID || streamState === "open") return
+    const timer = setInterval(() => dispatch({ type: "requestRefetch" }), 4000)
+    return () => clearInterval(timer)
+  }, [selectedID, streamState])
+
+  useEffect(() => {
+    if (streamState === "open") return
+    const timer = setInterval(() => setSessionsTick((tick) => tick + 1), 10_000)
+    return () => clearInterval(timer)
+  }, [streamState])
+
   const connectionState = bridge?.state ?? status?.opencode.state ?? "connecting"
   const statusText =
     sessionsState === "error"
@@ -290,7 +304,13 @@ export function App() {
 
       <main className="reading-main">{content}</main>
 
-      <footer className="reading-foot">للقراءة فقط · كل شيء محلي · بلا استدعاء أي نموذج ذكاء اصطناعي</footer>
+      <footer className="reading-foot">
+        <span>للقراءة فقط · كل شيء محلي · بلا استدعاء أي نموذج ذكاء اصطناعي</span>
+        <span className="reading-diagnostics">
+          الجلسة: <span className="ltr-island" dir="ltr">{selectedID ?? "—"}</span> · الرسائل: {messages.order.length} ·
+          OpenCode: <span className="ltr-island" dir="ltr">{status?.opencode.version ?? "…"}</span> · البث: {streamState}
+        </span>
+      </footer>
     </div>
   )
 }

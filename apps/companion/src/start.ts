@@ -1,6 +1,5 @@
-import open from "open"
-
 import { Bridge } from "./bridge.js"
+import { externalBrowserHost, isWsl, openExternalBrowser } from "./browser.js"
 import type { CompanionConfig } from "./config.js"
 import { ClientHub } from "./hub.js"
 import type { Logger } from "./logger.js"
@@ -54,17 +53,13 @@ export async function startCompanion(config: CompanionConfig, logger: Logger): P
   const port = typeof serverAddress === "object" && serverAddress ? serverAddress.port : config.port
   portRef.port = port
 
-  const url = `http://127.0.0.1:${port}/open?token=${token}`
+  const url = `http://${externalBrowserHost(isWsl())}:${port}/open?token=${token}`
   process.stdout.write(`\n${url}\n\n`)
   logger.info("رفيق OpenCode العربي يعمل", { url: `http://127.0.0.1:${port}/`, uiDir: config.uiDir })
   bridge.start()
 
   if (config.open) {
-    try {
-      await open(url)
-    } catch (error) {
-      logger.warn("تعذر فتح المتصفح تلقائيًا؛ افتح الرابط يدويًا.", { error: (error as Error).message })
-    }
+    await openExternalBrowser(url, logger)
   }
 
   return {

@@ -43,7 +43,8 @@
 - **`bridge.ts`**: اشتراك SSE واحد دائم، مع إعادة اكتشاف الخادم وإعادة الاتصال بتراجع تدريجي (500ms → 15s). عند نجاح إعادة الاتصال يبث `sync.required` لتُعيد الواجهة المزامنة.
 - **`events.ts`**: يحوّل أحداث OpenCode الخام إلى مجموعة صغيرة محققة ومحدودة الحقول. الأحداث غير المعروفة تُهمل.
 - **`hub.ts`**: توزيع الأحداث على نوافذ المتصفح المتصلة، مع نبضات كل 15 ثانية.
-- **`server/`**: خادم Fastify على loopback، كوكي جلسة `HttpOnly; SameSite=Strict`، فحص صارم لـ`Host` و`Origin`، رؤوس أمان، وخدمة الواجهة المبنية.
+- **`server/`**: خادم Fastify على loopback، كوكي جلسة `HttpOnly; SameSite=Strict`، فحص صارم لـ`Host` و`Origin` (يُقبل `localhost` بجانب `127.0.0.1`/`::1` لأن متصفح Windows يصل إلى WSL عبر تمرير localhost)، رؤوس أمان، وخدمة الواجهة المبنية.
+- **`browser.ts`**: يفتح الرابط في متصفح المستخدم الحقيقي. داخل WSL يستخدم interop الخاص بـWindows (`wslview` → `cmd.exe start` → `explorer.exe` → `powershell.exe`)؛ خارج WSL يستخدم حزمة `open`.
 
 ### `apps/companion-ui` — نافذة القراءة
 - `App.tsx` تنسّق الجلسات والاختيار والأحداث والإعدادات.

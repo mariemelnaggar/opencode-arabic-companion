@@ -69,6 +69,17 @@ pnpm build                 # بناء كل الحزم
 
 يبقى الخادم على `127.0.0.1` دائمًا ولا يمكن تجاوز ذلك.
 
+### WSL (VS Code على Windows)
+
+إذا شغّلت المشروع داخل Ubuntu/WSL، فإن الرفيق:
+
+- يكتشف WSL تلقائيًا (`WSL_DISTRO_NAME` أو نواة Microsoft).
+- يفتح الرابط في **متصفح Windows الحقيقي** (Chrome أو الافتراضي) عبر `wslview` أو `cmd.exe start` أو `explorer.exe` أو `powershell.exe Start-Process`.
+- يطبع الرابط بصيغة `http://localhost:<port>/open?token=…` لأن Windows يمرّر `localhost` إلى WSL تلقائيًا، بينما الخادم يستمع على loopback داخل WSL.
+- يقبل ترويسة `Host: localhost:<port>` لهذا السبب فقط، مع بقاء فحص المنفذ والمضيف المحليين صارمًا.
+
+إن لم يفتح المتصفح تلقائيًا، افتح الرابط المطبوع يدويًا في Chrome على Windows.
+
 ## كيف يتصل بـOpenCode
 
 1. يقرأ ملف الاكتشاف الرسمي: `~/.local/state/opencode/service.json` (أو `$XDG_STATE_HOME`، أو `~/.config/opencode/service.json`).
@@ -108,7 +119,7 @@ packages/bidi        تتبّع الاتجاه وتطبيع البحث العر�
 ## الاختبارات
 
 ```bash
-pnpm test        # 117 اختبارًا: 16 لـbidi، 31 للنص العربي، 41 للخادم، 29 للواجهة
+pnpm test        # 127 اختبارًا: 16 لـbidi، 31 للنص العربي، 51 للخادم، 29 للواجهة
 pnpm typecheck
 ```
 

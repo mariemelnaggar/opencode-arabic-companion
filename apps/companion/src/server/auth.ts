@@ -2,7 +2,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto"
 
 export const SESSION_COOKIE = "oc_companion_session"
 
-const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "::1"])
+const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "::1", "localhost"])
 
 /** 256-bit per-run session token. */
 export function createSessionToken(): string {

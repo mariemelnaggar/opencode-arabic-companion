@@ -53,6 +53,19 @@
 
 - هذا سلوك متوقع: الرفيق يعرض النص الذي يرسله النموذج فقط، ولا يدّعي الوصول إلى التفكير المخفي أو المشفّر.
 
+## WSL: المتصفح لا يفتح أو Windows لا يستطيع الاتصال
+
+- تأكد أنك تشغّل الأمر **داخل WSL** لا في PowerShell.
+- الرابط الصحيح من Windows هو `http://localhost:<port>/…` وليس `127.0.0.1`.
+- جرّب يدويًا: `wslview "http://localhost:<port>/open?token=…"` أو
+  `cmd.exe /c start "" "http://localhost:<port>/open?token=…"`.
+- إن فشل `localhost`، فقد يكون توجيه localhost معطّلًا في WSL. بدائل:
+  - تفعيل `localhostForwarding=true` في `%UserProfile%\.wslconfig` وإعادة تشغيل WSL.
+  - أو استخدام وضع الشبكة المرآة (mirrored networking) في إصدارات WSL الحديثة.
+  - أو إضافة `netsh interface portproxy` على Windows (يتطلب صلاحيات مدير).
+- تأكد من سماح جدار حماية Windows للمنفذ على الشبكة الخاصة.
+- لا يحتاج Windows إلى الوصول إلى OpenCode مباشرة؛ يكفي وصوله إلى منفذ الرفيق.
+
 ## Windows / macOS
 
 - الاكتشاف يدعم `%APPDATA%` على Windows و`~/Library/Application Support` على macOS، لكن الاختبار الفعلي جرى على Linux فقط.

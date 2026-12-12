@@ -38,6 +38,13 @@ pnpm build && pnpm start -- --no-open
 
 ثم افتح الرابط المطبوع في الطرفية.
 
+### على WSL (VS Code + Ubuntu على Windows)
+
+- شغّل الأمر نفسه داخل WSL: `pnpm companion`.
+- يطبع الرفيق رابطًا مثل `http://localhost:<port>/open?token=…` ويفتح متصفح Windows تلقائيًا.
+- لا تفتح `127.0.0.1` من Windows؛ استخدم `localhost` لأن Windows يمرّره إلى WSL.
+- إذا ظهرت نافذة جدار حماية Windows، اسمح للاتصال على الشبكة الخاصة.
+
 ## 4. الاستخدام
 
 1. اختر جلسة من الشريط الجانبي.

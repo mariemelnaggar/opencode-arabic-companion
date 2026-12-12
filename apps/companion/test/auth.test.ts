@@ -47,8 +47,8 @@ describe("host and origin validation", () => {
   it("accepts only loopback hosts with the exact port", () => {
     expect(isValidHostHeader("127.0.0.1:47822", 47822)).toBe(true)
     expect(isValidHostHeader("[::1]:47822", 47822)).toBe(true)
-    // The printed URL always uses 127.0.0.1; localhost is intentionally not accepted.
-    expect(isValidHostHeader("localhost:47822", 47822)).toBe(false)
+    // Windows browsers reach a WSL server through localhost forwarding.
+    expect(isValidHostHeader("localhost:47822", 47822)).toBe(true)
     expect(isValidHostHeader("127.0.0.1:1", 47822)).toBe(false)
     expect(isValidHostHeader("evil.example:47822", 47822)).toBe(false)
     expect(isValidHostHeader("127.0.0.1:47822@evil.example", 47822)).toBe(false)

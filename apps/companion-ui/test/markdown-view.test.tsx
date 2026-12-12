@@ -3,10 +3,8 @@ import { describe, expect, it } from "vitest"
 
 import { MarkdownView } from "../src/components/MarkdownView.js"
 
-const SHOW_ALL = true
-
 function renderSource(source: string) {
-  return render(<MarkdownView source={source} showAllControls={SHOW_ALL} />)
+  return render(<MarkdownView source={source} showAllControls />)
 }
 
 describe("MarkdownView", () => {
@@ -47,17 +45,17 @@ describe("MarkdownView", () => {
     expect(container.querySelector("strong")?.textContent).toBe("نص")
   })
 
-  it("rejects unsafe links", () => {
-    renderSource("[اضغط](javascript:alert(1))")
-    expect(screen.queryByRole("link")).toBeNull()
-    expect(screen.getByText("اضغط")).toBeInTheDocument()
+  it("renders links as non-interactive text with their URL", () => {
+    const { container } = renderSource("[OpenCode](https://opencode.ai)")
+    expect(container.querySelector("a")).toBeNull()
+    expect(container.textContent).toContain("OpenCode")
+    expect(container.textContent).toContain("https://opencode.ai/")
   })
 
-  it("renders safe links with noreferrer", () => {
-    renderSource("[OpenCode](https://opencode.ai)")
-    const link = screen.getByRole("link")
-    expect(link).toHaveAttribute("href", "https://opencode.ai/")
-    expect(link).toHaveAttribute("rel", expect.stringContaining("noreferrer"))
+  it("renders unsafe links as plain label text only", () => {
+    const { container } = renderSource("[اضغط](javascript:alert(1))")
+    expect(container.querySelector("a")).toBeNull()
+    expect(container.textContent).toBe("اضغط")
   })
 
   it("renders lists and tables", () => {

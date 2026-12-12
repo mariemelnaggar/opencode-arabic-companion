@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { App } from "../src/App.js"
@@ -27,26 +27,11 @@ const STATUS = {
 
 const SESSION = { id: "ses_test1", title: "جلسة تجريبية", directory: "/project", updated: 20 }
 
-const MESSAGES = {
-  items: [
-    {
-      id: "msg_1",
-      type: "assistant",
-      agent: "build",
-      model: { id: "model", providerID: "provider" },
-      content: [{ type: "text", text: "نص أولي" }],
-      time: { created: 1 },
-    },
-  ],
-  cursor: null,
-}
-
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })
 }
 
 interface FetchOptions {
-  status?: typeof STATUS
   sessions?: Array<typeof SESSION>
   failSessions?: string | null
   unauthorized?: boolean
@@ -62,15 +47,29 @@ function installFetch(options: FetchOptions = {}) {
       if (holder.unauthorized) {
         return jsonResponse({ error: { code: "auth.required", message: "افتح رابط التشغيل" } }, 401)
       }
-      if (path === "/api/status") return jsonResponse(holder.status ?? STATUS)
+      if (path === "/api/status") return jsonResponse(STATUS)
       if (path === "/api/sessions") {
         if (holder.failSessions) {
           return jsonResponse({ error: { code: "opencode.unavailable", message: holder.failSessions } }, 503)
         }
         return jsonResponse({ data: holder.sessions ?? [SESSION] })
       }
-      if (path.startsWith("/api/sessions/") && path.endsWith("/messages")) return jsonResponse(MESSAGES)
-      if (path === "/api/resync") return jsonResponse({ ok: true })
+      if (path.startsWith("/api/sessions/") && path.endsWith("/messages")) {
+        const sessionID = decodeURIComponent(path.split("/")[3] ?? "")
+        return jsonResponse({
+          items: [
+            {
+              id: `msg_${sessionID}`,
+              type: "assistant",
+              agent: "build",
+              model: { id: "test-model", providerID: "test-provider" },
+              content: [{ type: "text", text: `رسالة ${sessionID}` }],
+              time: { created: 1 },
+            },
+          ],
+          cursor: null,
+        })
+      }
       return jsonResponse({ error: { code: "not_found", message: path } }, 404)
     }),
   )
@@ -78,67 +77,59 @@ function installFetch(options: FetchOptions = {}) {
 }
 
 beforeEach(() => {
-  localStorage.clear()
   MockEventSource.instances = []
   vi.stubGlobal("EventSource", MockEventSource)
   installFetch()
 })
 
-describe("App integration", () => {
-  it("loads sessions, opens the first session, and renders messages", async () => {
-    render(<App />)
-    expect(await screen.findByText("جلسة تجريبية")).toBeInTheDocument()
-    expect(await screen.findByText("نص أولي")).toBeInTheDocument()
-    expect(screen.getByText("متصل")).toBeInTheDocument()
+describe("read-only reading page", () => {
+  it("automatically loads the active session and renders its messages", async () => {
+    const { container } = render(<App />)
+    expect(await screen.findByText("رسالة ses_test1")).toBeInTheDocument()
+    expect(screen.getByText("رفيق OpenCode العربي")).toBeInTheDocument()
+    expect(screen.getByText("جلسة تجريبية")).toBeInTheDocument()
+    expect(container.textContent).toContain("OpenCode 2.4.1")
   })
 
-  it("applies live text deltas from the SSE stream", async () => {
+  it("renders no interactive elements at all", async () => {
+    const { container } = render(<App />)
+    await screen.findByText("رسالة ses_test1")
+    expect(
+      container.querySelectorAll(
+        "button, input, select, textarea, a, details, summary, [role='button'], [contenteditable='true']",
+      ),
+    ).toHaveLength(0)
+  })
+
+  it("applies live streaming deltas", async () => {
     render(<App />)
-    await screen.findByText("نص أولي")
+    await screen.findByText("رسالة ses_test1")
     await waitFor(() => expect(MockEventSource.instances.length).toBe(1))
-    MockEventSource.instances[0]?.emit({
+    const source = MockEventSource.instances[0]
+    source?.emit({ type: "text.started", data: { sessionID: "ses_test1", messageID: "msg_ses_test1", ordinal: 0 } })
+    source?.emit({
       type: "text.delta",
-      data: { sessionID: "ses_test1", messageID: "msg_1", ordinal: 0, delta: " محدث" },
+      data: { sessionID: "ses_test1", messageID: "msg_ses_test1", ordinal: 0, delta: " متدفق" },
     })
-    expect(await screen.findByText(/محدث/)).toBeInTheDocument()
+    expect(await screen.findByText(/متدفق/)).toBeInTheDocument()
   })
 
-  it("shows the disconnected banner when the bridge reports a failure", async () => {
-    render(<App />)
-    await waitFor(() => expect(MockEventSource.instances.length).toBe(1))
-    MockEventSource.instances[0]?.emit({
-      type: "bridge.status",
-      data: { state: "disconnected", attempts: 2, error: "تعذر الوصول إلى خادم OpenCode" },
-    })
-    expect(await screen.findByText("تعذّر الاتصال بخادم OpenCode")).toBeInTheDocument()
-    expect(screen.getByText("تعذر الوصول إلى خادم OpenCode")).toBeInTheDocument()
-  })
-
-  it("shows a clear error with retry instead of an endless loading state", async () => {
-    const holder = installFetch({ failSessions: "خادم OpenCode غير متاح" })
-    render(<App />)
-    expect(await screen.findByText("تعذر تحميل الجلسات.")).toBeInTheDocument()
+  it("shows a plain error message (with automatic retry) when OpenCode is unavailable", async () => {
+    installFetch({ failSessions: "خادم OpenCode غير متاح" })
+    const { container } = render(<App />)
+    expect(await screen.findByText("تعذر الاتصال بخادم OpenCode.")).toBeInTheDocument()
     expect(screen.getByText("خادم OpenCode غير متاح")).toBeInTheDocument()
-
-    holder.failSessions = null
-    fireEvent.click(screen.getByRole("button", { name: "إعادة المحاولة" }))
-    expect(await screen.findByText("جلسة تجريبية")).toBeInTheDocument()
+    expect(screen.getByText("تتم إعادة المحاولة تلقائيًا…")).toBeInTheDocument()
+    expect(container.querySelectorAll("button")).toHaveLength(0)
   })
 
-  it("explains an unauthorized response", async () => {
+  it("explains an unauthorized run without hanging", async () => {
     installFetch({ unauthorized: true })
     render(<App />)
-    expect(await screen.findByText(/غير مصرّح/)).toBeInTheDocument()
+    expect(await screen.findByText(/رابط التشغيل/)).toBeInTheDocument()
   })
 
-  it("shows a stream banner when the event source errors", async () => {
-    render(<App />)
-    await waitFor(() => expect(MockEventSource.instances.length).toBe(1))
-    MockEventSource.instances[0]?.onerror?.()
-    expect(await screen.findByText(/انقطع البث المباشر/)).toBeInTheDocument()
-  })
-
-  it("prefers the session of the companion's project when auto-selecting", async () => {
+  it("prefers the session of the companion's project", async () => {
     installFetch({
       sessions: [
         { id: "ses_other", title: "مشروع آخر", directory: "/elsewhere", updated: 99 },
@@ -146,16 +137,17 @@ describe("App integration", () => {
       ],
     })
     render(<App />)
-    const item = await screen.findByRole("button", { name: /جلسة المشروع/ })
-    await waitFor(() => expect(item).toHaveAttribute("aria-current", "true"))
+    expect(await screen.findByText("رسالة ses_project")).toBeInTheDocument()
   })
 
-  it("adds filesystem activity to the read-only feed", async () => {
+  it("keeps the reading page when the live stream drops and reconnects", async () => {
     render(<App />)
-    await screen.findByText("نص أولي")
+    await screen.findByText("رسالة ses_test1")
     await waitFor(() => expect(MockEventSource.instances.length).toBe(1))
-    MockEventSource.instances[0]?.emit({ type: "file.changed", data: { file: "/project/src/a.ts", action: "change" } })
-    expect(await screen.findByText("/project/src/a.ts")).toBeInTheDocument()
-    expect(screen.getByText("نشاط الملفات")).toBeInTheDocument()
+    const source = MockEventSource.instances[0]
+    source?.onerror?.()
+    expect(await screen.findByText(/البث ينقطع ويعيد المحاولة/)).toBeInTheDocument()
+    source?.onopen?.()
+    await waitFor(() => expect(screen.getByText("متصل")).toBeInTheDocument())
   })
 })

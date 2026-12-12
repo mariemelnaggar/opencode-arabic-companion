@@ -7,6 +7,10 @@ export interface InlineViewProps {
   showAllControls: boolean
 }
 
+/**
+ * Renders inline Markdown without any interactive element: links become plain
+ * text with their URL shown, never clickable anchors.
+ */
 export function InlineView({ nodes, showAllControls }: InlineViewProps) {
   return (
     <>
@@ -34,9 +38,13 @@ export function InlineView({ nodes, showAllControls }: InlineViewProps) {
             )
           case "link":
             return (
-              <a key={index} href={node.href} target="_blank" rel="noopener noreferrer nofollow" dir="auto">
+              <span key={index} className="link-text">
                 <InlineView nodes={node.children} showAllControls={showAllControls} />
-              </a>
+                <span className="link-url ltr-island" dir="ltr">
+                  {" "}
+                  ({node.href})
+                </span>
+              </span>
             )
           case "break":
             return <br key={index} />

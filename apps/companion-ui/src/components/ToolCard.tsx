@@ -1,7 +1,6 @@
 import type { ContentPart } from "../api/types.js"
 
 import { BidiText } from "./BidiText.js"
-import { CopyButton } from "./CopyButton.js"
 
 const STATUS_LABELS: Record<string, string> = {
   running: "قيد التنفيذ",
@@ -18,7 +17,7 @@ function statusLabel(status: string): string {
 function contentToText(content: unknown): string {
   if (typeof content === "string") return content
   if (Array.isArray(content)) {
-    const texts = content
+    return content
       .map((item) => {
         if (typeof item === "string") return item
         if (item && typeof item === "object") {
@@ -29,7 +28,7 @@ function contentToText(content: unknown): string {
         return ""
       })
       .filter(Boolean)
-    return texts.join("\n")
+      .join("\n")
   }
   if (content === undefined) return ""
   try {
@@ -52,7 +51,10 @@ export interface ToolCardProps {
   showAllControls: boolean
 }
 
-/** Tool call, arguments, and result. Input/output are technical text and stay LTR. */
+/**
+ * Tool call and result as plain read-only information.
+ * No expand/collapse, no controls, no copy button.
+ */
 export function ToolCard({ part, showAllControls }: ToolCardProps) {
   const state = part.state ?? {}
   const status = state.status ?? "unknown"
@@ -62,8 +64,8 @@ export function ToolCard({ part, showAllControls }: ToolCardProps) {
   const metadataText = state.metadata && Object.keys(state.metadata).length > 0 ? safeJson(state.metadata) : ""
 
   return (
-    <details className="tool-card" open={status === "running" || status === "streaming"}>
-      <summary className="tool-head">
+    <section className="tool-card">
+      <header className="tool-head">
         <span className="tool-name ltr-island" dir="ltr">
           {part.name ?? "tool"}
         </span>
@@ -73,58 +75,49 @@ export function ToolCard({ part, showAllControls }: ToolCardProps) {
             {part.id}
           </span>
         ) : null}
-      </summary>
+      </header>
       <div className="tool-body">
         {inputText ? (
-          <section className="tool-section">
-            <div className="tool-label">
-              <span>المدخلات</span>
-              <CopyButton text={inputText} label="نسخ المدخلات" />
-            </div>
+          <div className="tool-section">
+            <div className="tool-label">المدخلات</div>
             <pre dir="ltr" className="ltr-island code-pre">
               <code>
                 <BidiText text={inputText} showAllControls={showAllControls} />
               </code>
             </pre>
-          </section>
+          </div>
         ) : null}
         {outputText ? (
-          <section className="tool-section">
-            <div className="tool-label">
-              <span>المخرجات</span>
-              <CopyButton text={outputText} label="نسخ المخرجات" />
-            </div>
+          <div className="tool-section">
+            <div className="tool-label">المخرجات</div>
             <pre dir="ltr" className="ltr-island code-pre">
               <code>
                 <BidiText text={outputText} showAllControls={showAllControls} />
               </code>
             </pre>
-          </section>
+          </div>
         ) : null}
         {errorText ? (
-          <section className="tool-section tool-error">
-            <div className="tool-label">
-              <span>الخطأ</span>
-              <CopyButton text={errorText} label="نسخ الخطأ" />
-            </div>
+          <div className="tool-section tool-error">
+            <div className="tool-label">الخطأ</div>
             <pre dir="ltr" className="ltr-island code-pre">
               <code>
                 <BidiText text={errorText} showAllControls={showAllControls} />
               </code>
             </pre>
-          </section>
+          </div>
         ) : null}
         {metadataText ? (
-          <details className="tool-meta">
-            <summary>بيانات إضافية</summary>
+          <div className="tool-section tool-meta">
+            <div className="tool-label">بيانات إضافية</div>
             <pre dir="ltr" className="ltr-island code-pre">
               <code>
                 <BidiText text={metadataText} showAllControls={showAllControls} />
               </code>
             </pre>
-          </details>
+          </div>
         ) : null}
       </div>
-    </details>
+    </section>
   )
 }

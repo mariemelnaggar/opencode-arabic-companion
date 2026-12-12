@@ -27,7 +27,7 @@ packages/bidi        اتجاه، تطبيع بحث، كشف محارف التح
 | `@ocac/bidi` | `packages/bidi/test` | الاتجاه، التطبيع، محارف التحكم |
 | `@ocac/arabic-text` | `packages/arabic-text/test` | مقاطع الاتجاه، BiDi، Markdown الآمن، النسخ، التنسيق |
 | `@ocac/companion` | `apps/companion/test` | الاكتشاف، المصادقة، تحويل الأحداث، محلل SSE، خادم HTTP، أمان، إعادة الاتصال، تكامل حي اختياري |
-| `@ocac/companion-ui` | `apps/companion-ui/test` | مخفّض الرسائل الحية، عرض Markdown/RTL، بطاقة الرسالة، اختيار الجلسة، تكامل App مع بث وهمي |
+| `@ocac/companion-ui` | `apps/companion-ui/test` | مخفّض الرسائل الحية، عرض Markdown/RTL، بطاقة الرسالة، اختيار الجلسة، تكامل App مع بث وهمي، واختبار حي اختياري بلا عناصر تفاعلية |
 | `@ocac/browser-extension` | `apps/browser-extension/test` | التحقق من رابط التشغيل المحلي ورفض المضيفين الخارجيين (node --test) |
 
 - اختبار التكامل الحي `apps/companion/test/opencode-live.test.ts` يتخطى نفسه إن لم يوجد خادم OpenCode محلي، ولا يطبع أي بيانات اعتماد.

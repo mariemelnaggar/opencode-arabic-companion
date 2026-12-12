@@ -8,7 +8,10 @@ interface State {
   error: Error | null
 }
 
-/** Keeps one malformed message from taking down the whole reading window. */
+/**
+ * Keeps one malformed message from taking down the whole reading page.
+ * There is no retry control: the parent resets the boundary per session.
+ */
 export class ErrorBoundary extends Component<Props, State> {
   override state: State = { error: null }
 
@@ -24,14 +27,11 @@ export class ErrorBoundary extends Component<Props, State> {
   override render(): ReactNode {
     if (this.state.error) {
       return (
-        <div className="reader-empty" role="alert">
-          <p className="empty-title">تعذر عرض هذا الجزء</p>
+        <div className="reading-error" role="alert">
+          <p>تعذر عرض هذا الجزء من المحادثة.</p>
           <p className="muted ltr-island" dir="ltr">
             {this.state.error.message}
           </p>
-          <button type="button" className="button" onClick={() => this.setState({ error: null })}>
-            إعادة المحاولة
-          </button>
         </div>
       )
     }

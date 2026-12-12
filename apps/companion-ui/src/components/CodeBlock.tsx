@@ -1,5 +1,4 @@
 import { BidiText } from "./BidiText.js"
-import { CopyButton } from "./CopyButton.js"
 
 export interface CodeBlockProps {
   value: string
@@ -18,7 +17,6 @@ export function CodeBlock({ value, lang, title }: CodeBlockProps) {
         <span className="code-lang ltr-island" dir="ltr">
           {title ?? (lang && lang.length > 0 ? lang : "code")}
         </span>
-        <CopyButton text={value} label="نسخ الكود" />
       </figcaption>
       <pre dir="ltr" className="ltr-island code-pre">
         <code>

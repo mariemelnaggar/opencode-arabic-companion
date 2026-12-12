@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "رفيق OpenCode العربي",
+  "short_name": "رفيق OpenCode",
+  "version": "0.1.0",
+  "description": "يفتح نافذة القراءة العربية للقراءة فقط المتصلة بخادم OpenCode المحلي.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "رفيق OpenCode العربي"
+  },
+  "permissions": ["storage"]
+}

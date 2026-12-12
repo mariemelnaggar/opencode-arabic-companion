@@ -110,6 +110,7 @@ pnpm build                 # بناء كل الحزم
 ```text
 apps/companion       خادم محلي + CLI + جسر أحداث OpenCode
 apps/companion-ui    واجهة React/Vite عربية RTL
+apps/browser-extension إضافة Chrome/Edge تفتح الرفيق بضغطة واحدة
 packages/arabic-text محرك النص العربي: الاتجاه، BiDi، Markdown الآمن، النسخ، التنسيق
 packages/bidi        تتبّع الاتجاه وتطبيع البحث العربي وكشف محارف التحكم
 ```
@@ -119,7 +120,7 @@ packages/bidi        تتبّع الاتجاه وتطبيع البحث العر�
 ## الاختبارات
 
 ```bash
-pnpm test        # 130 اختبارًا: 16 لـbidi، 31 للنص العربي، 54 للخادم، 29 للواجهة
+pnpm test        # 137 اختبارًا: 16 لـbidi، 31 للنص العربي، 54 للخادم، 29 للواجهة، 7 للإضافة
 pnpm typecheck
 ```
 

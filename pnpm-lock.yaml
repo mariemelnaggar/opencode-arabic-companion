@@ -8,6 +8,8 @@ importers:
 
   .: {}
 
+  apps/browser-extension: {}
+
   apps/companion:
     dependencies:
       '@fastify/cookie':

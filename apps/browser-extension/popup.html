@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>رفيق OpenCode العربي</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="head">
+      <span class="mark" aria-hidden="true">ع</span>
+      <div>
+        <h1>رفيق OpenCode العربي</h1>
+        <p class="sub">للقراءة فقط · محلي بالكامل</p>
+      </div>
+    </header>
+
+    <label class="field" for="launch-url">رابط التشغيل الذي يطبعه الخادم</label>
+    <input
+      id="launch-url"
+      type="url"
+      dir="ltr"
+      spellcheck="false"
+      placeholder="http://127.0.0.1:47822/open?token=…"
+    />
+
+    <div class="row">
+      <button id="open" class="button primary" type="button">فتح الرفيق</button>
+      <button id="save" class="button" type="button">حفظ الرابط</button>
+    </div>
+    <p id="hint" class="hint">شغّل الخادم أولًا: <code class="ltr">pnpm companion</code> ثم الصق الرابط المطبوع.</p>
+
+    <section class="preview" aria-label="معاينة عرض النص العربي">
+      <h2>معاينة العرض العربي</h2>
+      <p>مرحبًا بك في رفيق OpenCode العربي.</p>
+      <p>
+        نص مختلط: افتح <code class="ltr">src/index.ts</code> ثم شغّل <code class="ltr">pnpm test</code> — النتيجة 42.
+      </p>
+      <p class="ltr-line ltr">Path: /home/user/project · OpenCode 2.4.1</p>
+    </section>
+
+    <footer class="foot">لا تجمع الإضافة أي بيانات ولا تتصل بأي خدمة خارجية.</footer>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "@ocac/browser-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Chrome/Edge launcher extension for the OpenCode Arabic Companion reader",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "pack": "python3 pack.py"
+  }
+}

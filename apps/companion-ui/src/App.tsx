@@ -42,6 +42,7 @@ export function App() {
   const [sessionsTick, setSessionsTick] = useState(0)
 
   const [selectedID, setSelectedID] = useState<string | null>(null)
+  const [followID, setFollowID] = useState<string | null>(null)
   const [messages, dispatch] = useReducer(messagesReducer, initialMessagesState)
   const [messagesState, setMessagesState] = useState<LoadState>("loading")
   const [messagesError, setMessagesError] = useState<string>()
@@ -84,6 +85,16 @@ export function App() {
           return
         }
         if (event.type === "session.changed" || event.type === "sync.required") {
+          setSessionsTick((tick) => tick + 1)
+        }
+        // Follow whichever session becomes active, so a new prompt in a new
+        // session is shown without any user action.
+        if (event.type === "session.status" && event.data.status.type === "busy") {
+          setFollowID(event.data.sessionID)
+          setSessionsTick((tick) => tick + 1)
+        }
+        if (event.type === "session.activity" && event.data.activity === "started") {
+          setFollowID(event.data.sessionID)
           setSessionsTick((tick) => tick + 1)
         }
         dispatch({ type: "event", event })
@@ -142,6 +153,21 @@ export function App() {
     const picked = pickCurrentSession(sessions, directory)
     if (picked) setSelectedID(picked.id)
   }, [sessions, sessionsState, selectedID, directory])
+
+  // Switch to a session that just became active (never to a subagent child).
+  useEffect(() => {
+    if (!followID) return
+    const session = sessions.find((entry) => entry.id === followID)
+    if (!session) return
+    if (!session.parentID && followID !== selectedID) setSelectedID(followID)
+    setFollowID(null)
+  }, [followID, sessions, selectedID])
+
+  useEffect(() => {
+    if (!followID) return
+    const timer = setTimeout(() => setFollowID(null), 15_000)
+    return () => clearTimeout(timer)
+  }, [followID])
 
   // Initial message load, with automatic retry on failure.
   useEffect(() => {

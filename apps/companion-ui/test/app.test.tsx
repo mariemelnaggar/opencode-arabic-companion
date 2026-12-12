@@ -140,6 +140,23 @@ describe("read-only reading page", () => {
     expect(await screen.findByText("رسالة ses_project")).toBeInTheDocument()
   })
 
+  it("follows a session that becomes active, without any user action", async () => {
+    installFetch({
+      sessions: [
+        { id: "ses_a", title: "جلسة أ", directory: "/project", updated: 30 },
+        { id: "ses_b", title: "جلسة ب", directory: "/project", updated: 10 },
+      ],
+    })
+    render(<App />)
+    expect(await screen.findByText("رسالة ses_a")).toBeInTheDocument()
+    await waitFor(() => expect(MockEventSource.instances.length).toBe(1))
+    MockEventSource.instances[0]?.emit({
+      type: "session.activity",
+      data: { sessionID: "ses_b", activity: "started" },
+    })
+    expect(await screen.findByText("رسالة ses_b")).toBeInTheDocument()
+  })
+
   it("keeps the reading page when the live stream drops and reconnects", async () => {
     render(<App />)
     await screen.findByText("رسالة ses_test1")

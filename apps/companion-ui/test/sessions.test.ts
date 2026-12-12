@@ -47,4 +47,9 @@ describe("pickCurrentSession", () => {
   it("falls back to the newest session without a directory", () => {
     expect(pickCurrentSession([old, recent, otherProject])?.id).toBe("ses_other")
   })
+
+  it("never prefers a subagent child session over a root session", () => {
+    const child = session({ id: "ses_child", directory: "/project", updated: 99, busy: 100, idle: 98, parentID: "ses_old" })
+    expect(pickCurrentSession([old, child], "/project")?.id).toBe("ses_old")
+  })
 })

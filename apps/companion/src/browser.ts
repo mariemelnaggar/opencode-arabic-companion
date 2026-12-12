@@ -66,9 +66,26 @@ export interface LaunchCommand {
   args: string[]
 }
 
-/** Ordered ways to open a URL on the Windows desktop from WSL. */
-export function wslLaunchCommands(url: string): LaunchCommand[] {
+/** Standard Windows Chrome install locations, reachable from WSL through /mnt. */
+export function windowsChromeCandidates(env: NodeJS.ProcessEnv = process.env): string[] {
+  const programFiles = env.ProgramFiles ?? "/mnt/c/Program Files"
+  const programFilesX86 = env["ProgramFiles(x86)"] ?? "/mnt/c/Program Files (x86)"
+  const localAppData = env.LOCALAPPDATA
+  const candidates = [
+    `${programFiles}/Google/Chrome/Application/chrome.exe`,
+    `${programFilesX86}/Google/Chrome/Application/chrome.exe`,
+  ]
+  if (localAppData) candidates.push(`${localAppData}/Google/Chrome/Application/chrome.exe`)
+  return candidates
+}
+
+/**
+ * Ordered ways to open a URL on the Windows desktop from WSL.
+ * Chrome is preferred when a real Windows installation is visible.
+ */
+export function wslLaunchCommands(url: string, chromePaths: string[] = windowsChromeCandidates()): LaunchCommand[] {
   return [
+    ...chromePaths.map((chrome) => ({ command: chrome, args: [url] })),
     { command: "wslview", args: [url] },
     { command: "cmd.exe", args: ["/c", "start", "", url] },
     { command: "explorer.exe", args: [url] },

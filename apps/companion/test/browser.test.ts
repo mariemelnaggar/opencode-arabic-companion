@@ -5,6 +5,7 @@ import {
   externalBrowserHost,
   isWsl,
   openExternalBrowser,
+  windowsChromeCandidates,
   wslLaunchCommands,
 } from "../src/browser.js"
 import type { Logger } from "../src/logger.js"
@@ -30,12 +31,22 @@ describe("WSL detection", () => {
 })
 
 describe("launch commands", () => {
-  it("prefers wslview then cmd.exe and keeps the URL unchanged", () => {
-    const commands = wslLaunchCommands(URL)
-    expect(commands[0]).toEqual({ command: "wslview", args: [URL] })
-    expect(commands[1]).toEqual({ command: "cmd.exe", args: ["/c", "start", "", URL] })
+  it("prefers a real Windows Chrome installation, then wslview and cmd.exe", () => {
+    const commands = wslLaunchCommands(URL, ["/mnt/c/Program Files/Google/Chrome/Application/chrome.exe"])
+    expect(commands[0]).toEqual({
+      command: "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe",
+      args: [URL],
+    })
+    expect(commands[1]).toEqual({ command: "wslview", args: [URL] })
+    expect(commands[2]).toEqual({ command: "cmd.exe", args: ["/c", "start", "", URL] })
     expect(commands.map((entry) => entry.command)).toContain("explorer.exe")
     expect(commands.map((entry) => entry.command)).toContain("powershell.exe")
+  })
+
+  it("lists standard Chrome locations", () => {
+    const candidates = windowsChromeCandidates({ ProgramFiles: "/mnt/c/Program Files" })
+    expect(candidates[0]).toBe("/mnt/c/Program Files/Google/Chrome/Application/chrome.exe")
+    expect(candidates).toHaveLength(2)
   })
 
   it("finds executables on PATH", () => {
@@ -45,6 +56,34 @@ describe("launch commands", () => {
 })
 
 describe("openExternalBrowser", () => {
+  it("launches Windows Chrome first when it is installed", async () => {
+    const run = vi.fn(async () => {})
+    const chrome = "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe"
+    const opened = await openExternalBrowser(URL, noopLogger, {
+      env: { WSL_DISTRO_NAME: "Ubuntu" },
+      commandExists: (command) => command === chrome,
+      run,
+    })
+    expect(opened).toBe(true)
+    expect(run).toHaveBeenCalledWith(chrome, [URL])
+  })
+
+  it("falls back to the Windows default browser when Chrome fails", async () => {
+    const run = vi
+      .fn<(command: string, args: string[]) => Promise<void>>()
+      .mockRejectedValueOnce(new Error("chrome missing"))
+      .mockResolvedValueOnce(undefined)
+    const chrome = "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe"
+    const opened = await openExternalBrowser(URL, noopLogger, {
+      env: { WSL_DISTRO_NAME: "Ubuntu" },
+      commandExists: (command) => command === chrome || command === "cmd.exe",
+      run,
+    })
+    expect(opened).toBe(true)
+    expect(run).toHaveBeenNthCalledWith(1, chrome, [URL])
+    expect(run).toHaveBeenNthCalledWith(2, "cmd.exe", ["/c", "start", "", URL])
+  })
+
   it("launches the first available Windows browser command in WSL", async () => {
     const run = vi.fn(async () => {})
     const opened = await openExternalBrowser(URL, noopLogger, {

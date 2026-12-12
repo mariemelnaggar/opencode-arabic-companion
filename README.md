@@ -74,7 +74,7 @@ pnpm build                 # بناء كل الحزم
 إذا شغّلت المشروع داخل Ubuntu/WSL، فإن الرفيق:
 
 - يكتشف WSL تلقائيًا (`WSL_DISTRO_NAME` أو نواة Microsoft).
-- يفتح الرابط في **متصفح Windows الحقيقي** (Chrome أو الافتراضي) عبر `wslview` أو `cmd.exe start` أو `explorer.exe` أو `powershell.exe Start-Process`.
+- يفتح الرابط في **متصفح Windows الحقيقي**: Chrome إن وُجد في مساره القياسي، وإلا المتصفح الافتراضي، عبر `wslview` أو `cmd.exe start` أو `explorer.exe` أو `powershell.exe Start-Process`.
 - يطبع الرابط بصيغة `http://localhost:<port>/open?token=…` لأن Windows يمرّر `localhost` إلى WSL تلقائيًا، بينما الخادم يستمع على loopback داخل WSL.
 - يقبل ترويسة `Host: localhost:<port>` لهذا السبب فقط، مع بقاء فحص المنفذ والمضيف المحليين صارمًا.
 
@@ -119,7 +119,7 @@ packages/bidi        تتبّع الاتجاه وتطبيع البحث العر�
 ## الاختبارات
 
 ```bash
-pnpm test        # 127 اختبارًا: 16 لـbidi، 31 للنص العربي، 51 للخادم، 29 للواجهة
+pnpm test        # 130 اختبارًا: 16 لـbidi، 31 للنص العربي، 54 للخادم، 29 للواجهة
 pnpm typecheck
 ```
 

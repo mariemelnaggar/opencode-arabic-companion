@@ -1,0 +1,34 @@
+{
+  "name": "@ocac/companion",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local read-only server and CLI for the OpenCode Arabic companion window",
+  "license": "AGPL-3.0-or-later",
+  "bin": {
+    "oc-ar-companion": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx watch src/cli.ts start --open",
+    "start": "node dist/cli.js start",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.test.json"
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.1.5",
+    "@fastify/static": "11.0.0",
+    "commander": "14.0.3",
+    "fastify": "5.12.8",
+    "open": "10.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}

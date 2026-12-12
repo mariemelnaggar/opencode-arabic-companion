@@ -1,0 +1,32 @@
+{
+  "name": "@ocac/arabic-text",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Direction-aware, bidi-safe Arabic text rendering primitives for the OpenCode Arabic companion",
+  "license": "AGPL-3.0-or-later",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ocac/bidi": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}

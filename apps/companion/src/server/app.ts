@@ -62,6 +62,44 @@ function apiError(code: string, message: string, details?: unknown): ApiErrorBod
   return { error: { code, message, ...(details === undefined ? {} : { details }) } }
 }
 
+/** Small Arabic help page for browser navigations that cannot be served yet. */
+export function helpPage(title: string, message: string, hint: string): string {
+  const escape = (value: string) =>
+    value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+  return `<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escape(title)}</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #fff; color: #1f2328;
+         font-family: "IBM Plex Sans Arabic", "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif; line-height: 1.8; }
+  main { max-width: 560px; padding: 32px; }
+  h1 { font-size: 1.3rem; margin: 0 0 12px; }
+  p { margin: 0 0 10px; }
+  .hint { color: #6c7680; font-size: .9rem; }
+  code { direction: ltr; unicode-bidi: isolate; font-family: ui-monospace, Consolas, monospace;
+         background: #f5f6f7; border: 1px solid #e1e4e8; border-radius: 6px; padding: 1px 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>${escape(title)}</h1>
+  <p>${escape(message)}</p>
+  <p class="hint">${escape(hint)}</p>
+</main>
+</body>
+</html>`
+}
+
+function wantsHtml(request: { headers: Record<string, string | string[] | undefined>; url: string }): boolean {
+  if (request.url.startsWith("/api/")) return false
+  const accept = request.headers.accept
+  return typeof accept === "string" && accept.includes("text/html")
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
@@ -98,7 +136,20 @@ export async function buildApp(options: CompanionAppOptions): Promise<FastifyIns
       return reply.code(403).send(apiError("origin.invalid", "طلب من أصل خارجي مرفوض."))
     }
     if (request.url === "/open" || request.url.startsWith("/open?")) return
+    if (request.url === "/healthz" || request.url.startsWith("/healthz?")) return
     if (!isAuthorized(request.headers.cookie, token)) {
+      if (wantsHtml(request)) {
+        return reply
+          .code(401)
+          .type("text/html; charset=utf-8")
+          .send(
+            helpPage(
+              "لم تُفتح نافذة الرفيق بعد",
+              "هذا الخادم محلي ويحتاج رابط التشغيل الذي يحتوي على توكن لمرة واحدة.",
+              "افتح الرابط الذي يطبعه الخادم في الطرفية، مثل http://localhost:<port>/open?token=…",
+            ),
+          )
+      }
       return reply.code(401).send(apiError("auth.required", "افتح رابط التشغيل الذي يطبعها الخادم أولًا."))
     }
   })
@@ -108,9 +159,27 @@ export async function buildApp(options: CompanionAppOptions): Promise<FastifyIns
     return payload
   })
 
+  app.get("/healthz", async () => ({
+    ok: true,
+    service: "oc-ar-companion",
+    version: options.companionVersion,
+  }))
+
   app.get("/open", async (request, reply) => {
     const query = isRecord(request.query) ? request.query : {}
     if (!isQueryTokenAuthorized(query.token, token)) {
+      if (wantsHtml(request)) {
+        return reply
+          .code(401)
+          .type("text/html; charset=utf-8")
+          .send(
+            helpPage(
+              "رابط التشغيل غير صالح",
+              "التوكن ينتهي عند إعادة تشغيل الخادم، ولكل تشغيل توكن جديد.",
+              "انسخ الرابط الجديد من الطرفية التي تشغّل فيها pnpm companion ثم افتحه من جديد.",
+            ),
+          )
+      }
       return reply.code(401).send(apiError("auth.token", "رمز الدخول غير صالح أو انتهت صلاحيته."))
     }
     reply.header("set-cookie", sessionCookie(token))

@@ -89,6 +89,56 @@ describe("companion HTTP server", () => {
     await app.close()
   })
 
+  it("serves a plain health check without authentication (Windows connectivity test)", async () => {
+    const { app } = await makeApp()
+    const response = await app.inject({
+      method: "GET",
+      url: "/healthz",
+      headers: { host: "localhost:47822" },
+    })
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toMatchObject({ ok: true, service: "oc-ar-companion" })
+    await app.close()
+  })
+
+  it("returns a friendly HTML page for unauthenticated browser navigation", async () => {
+    const { app } = await makeApp()
+    const response = await app.inject({
+      method: "GET",
+      url: "/",
+      headers: { host: "127.0.0.1:47822", accept: "text/html" },
+    })
+    expect(response.statusCode).toBe(401)
+    expect(response.headers["content-type"]).toContain("text/html")
+    expect(response.body).toContain("لم تُفتح نافذة الرفيق بعد")
+    await app.close()
+  })
+
+  it("returns JSON (not HTML) for unauthenticated API calls", async () => {
+    const { app } = await makeApp()
+    const response = await app.inject({
+      method: "GET",
+      url: "/api/status",
+      headers: { host: "127.0.0.1:47822", accept: "text/html" },
+    })
+    expect(response.statusCode).toBe(401)
+    expect(response.headers["content-type"]).toContain("application/json")
+    await app.close()
+  })
+
+  it("explains an expired token as HTML for browser navigation", async () => {
+    const { app } = await makeApp()
+    const response = await app.inject({
+      method: "GET",
+      url: "/open?token=stale",
+      headers: { host: "127.0.0.1:47822", accept: "text/html" },
+    })
+    expect(response.statusCode).toBe(401)
+    expect(response.headers["content-type"]).toContain("text/html")
+    expect(response.body).toContain("رابط التشغيل غير صالح")
+    await app.close()
+  })
+
   it("exchanges the one-time token for a cookie and redirects", async () => {
     const { app, token } = await makeApp()
     const good = await app.inject({

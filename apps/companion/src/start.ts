@@ -53,9 +53,18 @@ export async function startCompanion(config: CompanionConfig, logger: Logger): P
   const port = typeof serverAddress === "object" && serverAddress ? serverAddress.port : config.port
   portRef.port = port
 
-  const url = `http://${externalBrowserHost(isWsl())}:${port}/open?token=${token}`
-  process.stdout.write(`\n${url}\n\n`)
-  logger.info("رفيق OpenCode العربي يعمل", { url: `http://127.0.0.1:${port}/`, uiDir: config.uiDir })
+  const wsl = isWsl()
+  const origin = `http://${externalBrowserHost(wsl)}:${port}`
+  const url = `${origin}/open?token=${token}`
+  const lines = [`\n${url}`]
+  if (wsl) {
+    lines.push(
+      `من داخل WSL: http://127.0.0.1:${port}/open?token=${token}`,
+      `لفحص وصول Windows: http://localhost:${port}/healthz`,
+    )
+  }
+  process.stdout.write(`${lines.join("\n")}\n\n`)
+  logger.info("رفيق OpenCode العربي يعمل", { url: `${origin}/`, uiDir: config.uiDir })
   bridge.start()
 
   if (config.open) {

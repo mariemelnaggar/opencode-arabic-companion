@@ -149,4 +149,13 @@ describe("App integration", () => {
     const item = await screen.findByRole("button", { name: /جلسة المشروع/ })
     await waitFor(() => expect(item).toHaveAttribute("aria-current", "true"))
   })
+
+  it("adds filesystem activity to the read-only feed", async () => {
+    render(<App />)
+    await screen.findByText("نص أولي")
+    await waitFor(() => expect(MockEventSource.instances.length).toBe(1))
+    MockEventSource.instances[0]?.emit({ type: "file.changed", data: { file: "/project/src/a.ts", action: "change" } })
+    expect(await screen.findByText("/project/src/a.ts")).toBeInTheDocument()
+    expect(screen.getByText("نشاط الملفات")).toBeInTheDocument()
+  })
 })

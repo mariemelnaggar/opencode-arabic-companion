@@ -53,6 +53,25 @@ describe("mapOpenCodeEvent", () => {
     expect(mapOpenCodeEvent({ type: "pty.created", data: {} })).toBeNull()
     expect(mapOpenCodeEvent({ type: "server.connected", data: {} })).toBeNull()
   })
+
+  it("maps tool events to a message reconciliation", () => {
+    for (const type of ["session.tool.called", "session.tool.progress", "session.tool.success", "session.tool.failed"]) {
+      expect(mapOpenCodeEvent({ type, data: { sessionID, assistantMessageID: messageID } })).toEqual({
+        type: "message.updated",
+        data: { sessionID, messageID },
+      })
+    }
+    expect(mapOpenCodeEvent({ type: "session.tool.success", data: { sessionID } })).toBeNull()
+  })
+
+  it("maps filesystem changes and validates them", () => {
+    expect(mapOpenCodeEvent({ type: "filesystem.changed", data: { file: "/project/a.ts", event: "change" } })).toEqual({
+      type: "file.changed",
+      data: { file: "/project/a.ts", action: "change" },
+    })
+    expect(mapOpenCodeEvent({ type: "filesystem.changed", data: { file: "/project/a.ts", event: "rename" } })).toBeNull()
+    expect(mapOpenCodeEvent({ type: "filesystem.changed", data: { event: "add" } })).toBeNull()
+  })
 })
 
 describe("parseFrame", () => {

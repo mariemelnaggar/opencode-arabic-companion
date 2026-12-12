@@ -47,7 +47,7 @@
 - **`browser.ts`**: يفتح الرابط في متصفح المستخدم الحقيقي. داخل WSL يستخدم interop الخاص بـWindows (`wslview` → `cmd.exe start` → `explorer.exe` → `powershell.exe`)؛ خارج WSL يستخدم حزمة `open`.
 
 ### `apps/companion-ui` — نافذة القراءة
-- `App.tsx` تنسّق الجلسات والاختيار والأحداث والإعدادات.
+- `App.tsx` تنسّق الجلسات والاختيار والأحداث وحالات التحميل والأخطاء.
 - `state/messages.ts` مخفّض نقي (pure reducer) للرسائل الحية:
   - دمج الرسائل بالمعرّف (لا تكرار).
   - تتبّع النص المتدفق بمفتاح `messageID:ordinal`.

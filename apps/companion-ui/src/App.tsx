@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react"
 
 import { api, ApiError, connectEvents } from "./api/client.js"
-import type { BridgeStatus, CompanionEvent, CompanionStatus, WireSession } from "./api/types.js"
+import type { BridgeStatus, CompanionEvent, CompanionStatus, FileChange, WireSession } from "./api/types.js"
 import { ConnectionBanner } from "./components/ConnectionBanner.js"
 import { ErrorBoundary } from "./components/ErrorBoundary.js"
 import { MessageList } from "./components/MessageList.js"
 import { SearchField } from "./components/SearchField.js"
 import { SessionSidebar } from "./components/SessionSidebar.js"
-import { SettingsPanel } from "./components/SettingsPanel.js"
 import { StatusBadge } from "./components/StatusBadge.js"
 import { initialMessagesState, messagesReducer } from "./state/messages.js"
 import { pickCurrentSession } from "./state/sessions.js"
-import { applyAppearance, loadSettings, saveSettings, type DisplaySettings } from "./state/settings.js"
+import { DEFAULT_SETTINGS } from "./state/settings.js"
 
 const LAST_SESSION_KEY = "oc-companion-session-v1"
 const PAGE_SIZE = 60
@@ -73,7 +72,6 @@ export function App() {
   const [sessionsTick, setSessionsTick] = useState(0)
   const [sessionSearch, setSessionSearch] = useState("")
   const [debouncedSearch, setDebouncedSearch] = useState("")
-  const [projectOnly, setProjectOnly] = useState(false)
 
   const [selectedID, setSelectedID] = useState<string | null>(readStoredSession)
   const [messages, dispatch] = useReducer(messagesReducer, initialMessagesState)
@@ -84,24 +82,14 @@ export function App() {
   const [loadingOlder, setLoadingOlder] = useState(false)
 
   const [messageSearch, setMessageSearch] = useState("")
-  const [settings, setSettings] = useState<DisplaySettings>(loadSettings)
-  const [settingsOpen, setSettingsOpen] = useState(false)
   const [retrying, setRetrying] = useState(false)
+  const [fileActivity, setFileActivity] = useState<FileChange[]>([])
 
   const directory = status?.companion.directory
-  const visibleSessions = useMemo(
-    () => (projectOnly && directory ? sessions.filter((session) => session.directory === directory) : sessions),
-    [sessions, projectOnly, directory],
-  )
   const selectedSession = useMemo(
     () => sessions.find((session) => session.id === selectedID),
     [sessions, selectedID],
   )
-
-  useEffect(() => {
-    saveSettings(settings)
-    applyAppearance(settings)
-  }, [settings])
 
   // Poll the companion status (loopback only, cheap).
   useEffect(() => {
@@ -140,6 +128,10 @@ export function App() {
           return
         }
         if (event.type === "session.changed" || event.type === "sync.required") setSessionsTick((tick) => tick + 1)
+        if (event.type === "file.changed") {
+          setFileActivity((previous) => [{ ...event.data, at: Date.now() }, ...previous].slice(0, 8))
+          return
+        }
         dispatch({ type: "event", event })
       },
       onOpen: () =>
@@ -302,11 +294,6 @@ export function App() {
             </span>
           ) : null}
         </div>
-        <div className="header-actions">
-          <button type="button" className="icon-button" onClick={() => setSettingsOpen(true)} aria-label="إعدادات العرض">
-            ⚙
-          </button>
-        </div>
       </header>
 
       <ConnectionBanner
@@ -329,7 +316,7 @@ export function App() {
 
       <div className="app-main">
         <SessionSidebar
-          sessions={visibleSessions}
+          sessions={sessions}
           selectedID={selectedID}
           onSelect={setSelectedID}
           search={sessionSearch}
@@ -337,9 +324,7 @@ export function App() {
           state={sessionsState}
           error={sessionsError}
           onRefresh={() => setSessionsTick((tick) => tick + 1)}
-          projectOnly={projectOnly}
-          onToggleProjectOnly={() => setProjectOnly((value) => !value)}
-          projectDirectory={directory}
+          fileActivity={fileActivity}
         />
 
         <main className="reader" aria-label="قارئ الرسائل">
@@ -391,7 +376,7 @@ export function App() {
             ) : (
               <MessageList
                 state={messages}
-                settings={settings}
+                settings={DEFAULT_SETTINGS}
                 search={messageSearch}
                 onLoadOlder={() => void loadOlder()}
                 loadingOlder={loadingOlder}
@@ -435,7 +420,6 @@ export function App() {
         </main>
       </div>
 
-      <SettingsPanel open={settingsOpen} settings={settings} onChange={setSettings} onClose={() => setSettingsOpen(false)} />
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { formatRelativeTime } from "@ocac/arabic-text"
 
-import type { WireSession } from "../api/types.js"
+import type { FileChange, WireSession } from "../api/types.js"
+import { FileActivity } from "./FileActivity.js"
 import { SearchField } from "./SearchField.js"
 
 export interface SessionSidebarProps {
@@ -12,9 +13,7 @@ export interface SessionSidebarProps {
   state: "loading" | "ready" | "error"
   error?: string
   onRefresh(): void
-  projectOnly: boolean
-  onToggleProjectOnly(): void
-  projectDirectory?: string
+  fileActivity: FileChange[]
 }
 
 export function SessionSidebar({
@@ -26,9 +25,7 @@ export function SessionSidebar({
   state,
   error,
   onRefresh,
-  projectOnly,
-  onToggleProjectOnly,
-  projectDirectory,
+  fileActivity,
 }: SessionSidebarProps) {
   return (
     <aside className="sidebar" aria-label="قائمة الجلسات">
@@ -39,15 +36,6 @@ export function SessionSidebar({
         </button>
       </div>
       <SearchField value={search} onChange={onSearch} placeholder="ابحث في الجلسات…" label="بحث في الجلسات" />
-      <label className="project-filter">
-        <input type="checkbox" checked={projectOnly} onChange={onToggleProjectOnly} />
-        <span>هذا المشروع فقط</span>
-        {projectDirectory ? (
-          <span className="project-filter-dir ltr-island" dir="ltr" title={projectDirectory}>
-            {projectDirectory}
-          </span>
-        ) : null}
-      </label>
 
       {state === "error" ? (
         <div className="sidebar-error" role="alert">
@@ -85,6 +73,8 @@ export function SessionSidebar({
           ) : null}
         </ul>
       )}
+
+      <FileActivity items={fileActivity} />
     </aside>
   )
 }

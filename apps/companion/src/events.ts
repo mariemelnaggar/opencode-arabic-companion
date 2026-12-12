@@ -24,6 +24,7 @@ export type CompanionEvent =
   | { type: "text.delta"; data: { sessionID: string; messageID: string; ordinal: number; delta: string } }
   | { type: "text.ended"; data: { sessionID: string; messageID: string; ordinal: number; text: string } }
   | { type: "message.updated"; data: { sessionID: string; messageID: string } }
+  | { type: "file.changed"; data: { file: string; action: "add" | "change" | "unlink" } }
 
 const MAX_TEXT = 2 * 1024 * 1024
 const MAX_DELTA = 256 * 1024
@@ -101,6 +102,23 @@ export function mapOpenCodeEvent(event: OpenCodeEvent): CompanionEvent | null {
       const messageID = stringField(data, "messageID")
       return sessionID && messageID ? { type: "message.updated", data: { sessionID, messageID } } : null
     }
+    case "session.tool.called":
+    case "session.tool.progress":
+    case "session.tool.success":
+    case "session.tool.failed":
+    case "session.tool.input.started":
+    case "session.tool.input.delta":
+    case "session.tool.input.ended": {
+      // Tool parts are rendered from the message projection, so a tool event
+      // simply asks the reader to reconcile that message.
+      const messageID = stringField(data, "assistantMessageID")
+      return sessionID && messageID ? { type: "message.updated", data: { sessionID, messageID } } : null
+    }
+    case "filesystem.changed": {
+      const file = typeof data.file === "string" && data.file.length > 0 && data.file.length <= 4096 ? data.file : undefined
+      const action = data.event === "add" || data.event === "change" || data.event === "unlink" ? data.event : undefined
+      return file && action ? { type: "file.changed", data: { file, action } } : null
+    }
     default:
       return null
   }
@@ -122,4 +140,12 @@ export const FORWARDED_EVENT_TYPES = [
   "session.text.started",
   "session.text.delta",
   "session.text.ended",
+  "session.tool.called",
+  "session.tool.progress",
+  "session.tool.success",
+  "session.tool.failed",
+  "session.tool.input.started",
+  "session.tool.input.delta",
+  "session.tool.input.ended",
+  "filesystem.changed",
 ] as const

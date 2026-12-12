@@ -85,6 +85,13 @@ export type CompanionEvent =
   | { type: "text.delta"; data: { sessionID: string; messageID: string; ordinal: number; delta: string } }
   | { type: "text.ended"; data: { sessionID: string; messageID: string; ordinal: number; text: string } }
   | { type: "message.updated"; data: { sessionID: string; messageID: string } }
+  | { type: "file.changed"; data: { file: string; action: "add" | "change" | "unlink" } }
+
+export interface FileChange {
+  file: string
+  action: "add" | "change" | "unlink"
+  at: number
+}
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
